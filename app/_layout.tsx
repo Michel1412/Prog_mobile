@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Col, Row, Grid } from "react-native-easy-grid";
-import { Text, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RootLayout() {
@@ -10,15 +10,14 @@ export default function RootLayout() {
   const [numView, setNumView] = useState("0");
 
 
-  useEffect(() => {
-
+  useEffect(() => { 
+    const numWithoutPoint = numView.replaceAll(".", "");
+    setNumView(numWithoutPoint.replace(/\B(?=(\d{3})+(?!\d))/g, "."));
   }, [num1, num2, lastOpr, numView]);
 
   function executar(comand: string, isNum: boolean) {
     if (isNum) {
-      const newValue = numView == "0" ? comand : numView + comand
-      setNumView(newValue)
-      console.log("numView: ", newValue);
+      handleNumInput(comand);
       return;
     }
 
@@ -31,7 +30,14 @@ export default function RootLayout() {
       case "/":
       case "√":
       case "^":
-        registerOpr(comand);
+        if (lastOpr != "" && num2 != 0) {
+          const preResult = execute();
+          setNum1(parseFloat(preResult));
+          setNum2(0);
+          setNumView(preResult);
+        }
+
+        setLastOpr(comand);
         break;
 
       case "C":
@@ -40,31 +46,32 @@ export default function RootLayout() {
         setLastOpr("");
         setNumView("0");
         break;
+
       case "R":
-        setNum2(parseFloat(numView));
-        console.log("Antes do execute: ", num1, lastOpr, num2);
-        execute();
+        const result = execute();
+        setNumView(result);
+        setNum1(parseFloat(result));
+        setNum2(0);
+        setLastOpr("");
         break;
     }
+  }
 
-    console.log("num1: ", num1);
-    console.log("lastOpr: ", lastOpr);
-    console.log("num2: ", num2);
-  } 
+  function handleNumInput(number: string) {
+    const numWithoutPoint = numView.replace(".", "");
+    let newValue;
 
-  function registerOpr(opr: string) {
-    if (lastOpr && numView !== "0") {
-      console.log("entrouuu aqui: 1");
-      setNum2(parseFloat(numView));
-      execute();
-      
+    if (lastOpr == "") {
+      newValue = num1 == 0 ? number : numWithoutPoint + number;
+      setNum1(parseFloat(newValue));
+
+    } else {
+      newValue = num2 == 0 ? number : numWithoutPoint + number;
+      setNum2(parseFloat(newValue));
+
     }
-    console.log("entrouuu aqui: 2 "+ opr);
-    setLastOpr(opr)
-    console.log("entrouuu aqui: 3 "+ lastOpr);
-    setNum1(parseFloat(numView));
-    console.log("entrouuu aqui: 4 "+ num1);
-    setNumView("0");
+
+    setNumView(newValue);
   }
 
   function execute() {
@@ -91,8 +98,7 @@ export default function RootLayout() {
         break;
     }
 
-    console.log(result);
-    setNumView(result.toString());
+    return result.toString();
   }
 
   function processBtns() {
@@ -151,13 +157,14 @@ export default function RootLayout() {
   );
 }
 
-const styles = {
+const styles = StyleSheet.create({
   container: {
     backgroundColor: "#ffffffff",
   },
   header: {
     backgroundColor: "#000000ff",
     padding: 16,
+    textAlign: "right",
   },
   text: {
     color: "#ffffff",
@@ -168,5 +175,6 @@ const styles = {
     padding: 16,
     borderRadius: 8,
     margin: 4,
+    textAlign: "center",
   },
-};
+});
